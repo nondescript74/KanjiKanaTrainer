@@ -11,6 +11,10 @@ import PencilKit
 struct SequentialPracticeView: View {
     @StateObject var viewModel: SequentialPracticeViewModel
     @State private var drawing = PKDrawing()
+    /// Plays the character's strokes under the drawing canvas (watch, then draw on the same square).
+    @StateObject private var animator = StrokeAnimator()
+    /// Faint outline of the character under the canvas, to trace. Remembered on this device.
+    @AppStorage("learnShowOutline") private var showOutline = false
     @AppStorage("hasSeenPracticeHelp") private var hasSeenPracticeHelp = false
     @State private var showFirstTimeHelp = false
     @State private var showEvaluationTip = false
@@ -91,7 +95,7 @@ struct SequentialPracticeView: View {
                 .padding(.top, 36)
             }
         }
-        .navigationTitle("Practice")
+        .navigationTitle("Learn")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -114,6 +118,7 @@ struct SequentialPracticeView: View {
             }
             
             await viewModel.loadCurrentGlyph()
+            watchCurrent()
             // Show evaluation tip after a brief delay
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 if !showFirstTimeHelp {
@@ -123,6 +128,21 @@ struct SequentialPracticeView: View {
                 }
             }
         }
+        // Starting to draw ends the demo: the square is the learner's now.
+        .onChange(of: drawing) { _, newDrawing in
+            // The finished demo stays on the square until the first stroke; then it clears
+            // (use Trace for a lasting outline).
+            if !newDrawing.strokes.isEmpty && (animator.isPlaying || !animator.drawnStrokes.isEmpty) {
+                animator.stop()
+            }
+        }
+        .onDisappear { animator.stop() }
+    }
+
+    /// Plays the current character's strokes (the "watch" half of Learn).
+    func watchCurrent() {
+        guard let glyph = viewModel.currentGlyph else { return }
+        animator.play(glyph)
     }
 }
 
@@ -168,26 +188,66 @@ extension SequentialPracticeView {
     }
 
     func practiceCanvas(size: CGFloat) -> some View {
-        CanvasRepresentable(drawing: $drawing)
+        ZStack {
+            Color(UIColor.systemGray6)
+            if let glyph = viewModel.currentGlyph {
+                if showOutline {
+                    GlyphStrokeCanvas(glyph: glyph, strokes: GlyphStrokeCanvas.allStrokes(of: glyph),
+                                      color: .secondary.opacity(0.25), lineWidth: 12)
+                }
+                GlyphStrokeCanvas(glyph: glyph, strokes: animator.drawnStrokes, color: .blue)
+                GlyphStrokeCanvas(glyph: glyph, strokes: [animator.currentStroke], color: .teal)
+            }
+            CanvasRepresentable(drawing: $drawing)
+        }
             .frame(width: size, height: size)
-            .background(Color(UIColor.systemGray6))
             .cornerRadius(12)
             .overlay(RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.secondary.opacity(0.3)))
     }
 
     var drawControls: some View {
-        HStack {
-            Button("Clear") {
+        HStack(spacing: 8) {
+            Button {
                 drawing = PKDrawing()
                 viewModel.clearScore()
+                watchCurrent()
+            } label: {
+                Label("Watch", systemImage: "play.fill")
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .buttonStyle(.bordered)
+            .disabled(animator.isPlaying)
+            .practiceTooltip("Watch the strokes drawn in order")
+
+            Button {
+                showOutline.toggle()
+            } label: {
+                Label("Trace", systemImage: showOutline ? "eye.fill" : "eye.slash")
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .buttonStyle(.bordered)
+            .tint(showOutline ? .orange : .gray)
+            .practiceTooltip("Show or hide a faint outline to trace")
+
+            Spacer(minLength: 0)
+
+            Button {
+                drawing = PKDrawing()
+                viewModel.clearScore()
+            } label: {
+                Label("Clear", systemImage: "eraser")
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel("Clear")
             .practiceTooltip("Clear your drawing and start over")
             
             Spacer()
             
-            Button("Evaluate") {
+            Button {
                 viewModel.evaluate(drawing)
                 // Show navigation tip after first evaluation
                 if viewModel.currentIndex == 0 && !showNavigationTip {
@@ -197,6 +257,10 @@ extension SequentialPracticeView {
                         }
                     }
                 }
+            } label: {
+                Text("Evaluate")
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .buttonStyle(.borderedProminent)
             .practiceTooltip("Check how well you drew the character")
@@ -223,6 +287,7 @@ extension SequentialPracticeView {
                 Task {
                     drawing = PKDrawing()
                     await viewModel.previousGlyph()
+                    watchCurrent()
                     showNavigationTip = false
                 }
             } label: {
@@ -250,6 +315,7 @@ extension SequentialPracticeView {
                     Task {
                         drawing = PKDrawing()
                         await viewModel.nextGlyph()
+                        watchCurrent()
                         showNavigationTip = false
                         // Show evaluation tip for new character
                         if !showEvaluationTip {
