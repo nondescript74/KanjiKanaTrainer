@@ -110,9 +110,26 @@ struct FamilyTreeView: View {
                         Text(generation.title)
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.secondary)
-                        HStack(alignment: .top, spacing: 6) {
-                            ForEach(generation.members) { member in
-                                FamilyMemberCard(member: member, env: env, voice: voice)
+                        // One row where it fits (iPad); otherwise two rows, so names stay readable
+                        // and every card keeps a finger-sized speaker button (iPhone).
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 6) {
+                                ForEach(generation.members) { member in
+                                    FamilyMemberCard(member: member, env: env, voice: voice)
+                                        .frame(minWidth: FamilyMemberCard.minWidth)
+                                }
+                            }
+                            LazyVGrid(
+                                columns: Array(
+                                    repeating: GridItem(.flexible(), spacing: 6, alignment: .top),
+                                    count: max(1, (generation.members.count + 1) / 2)
+                                ),
+                                alignment: .leading,
+                                spacing: 8
+                            ) {
+                                ForEach(generation.members) { member in
+                                    FamilyMemberCard(member: member, env: env, voice: voice)
+                                }
                             }
                         }
                     }
@@ -137,6 +154,9 @@ private struct FamilyMemberCard: View {
     let member: FamilyMember
     let env: AppEnvironment
     let voice: ChineseVoice
+
+    /// Narrowest a card may be before the row wraps: wide enough for "Uncle (Mom's brother)".
+    static let minWidth: CGFloat = 96
 
     var body: some View {
         VStack(spacing: 4) {
@@ -178,7 +198,7 @@ private struct FamilyMemberCard: View {
             } label: {
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.body)
-                    .frame(width: 40, height: 32)
+                    .frame(minWidth: 56, minHeight: 44)  // Apple's 44 pt minimum tap target
                     .background(Capsule().fill(Color.blue.opacity(0.1)))
             }
             .buttonStyle(.plain)
