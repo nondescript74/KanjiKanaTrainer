@@ -11,6 +11,9 @@ import SwiftUI
 struct SequentialDemoView: View {
     @StateObject var viewModel: SequentialDemoViewModel
     @State private var showHelp = false
+    /// Compact height = an iPhone on its side: trim the chrome so the canvas gets the room.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    private var isShortScreen: Bool { verticalSizeClass == .compact }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -36,7 +39,8 @@ struct SequentialDemoView: View {
                             .frame(width: geometry.size.width * 0.38)
                             FillSquare(reserve: 28) { side in demoCanvas(glyph: glyph, side: side) }
                         }
-                        .padding()
+                        .padding(.horizontal)
+                        .padding(.vertical, isShortScreen ? 4 : 16)
                     } else {
                         VStack(spacing: 12) {
                             characterHeader(glyph: glyph, fontSize: min(adaptiveCharacterFontSize, geometry.size.height * 0.1))
@@ -81,7 +85,7 @@ struct SequentialDemoView: View {
     // MARK: - View Components
     
     private var progressBar: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: isShortScreen ? 2 : 8) {
             HStack {
                 Text(viewModel.progressString)
                     .font(.caption)
@@ -113,8 +117,8 @@ struct SequentialDemoView: View {
             }
             .frame(height: 4)
         }
-        .padding(.top, 8)
-        .padding(.bottom, 16)
+        .padding(.top, isShortScreen ? 2 : 8)
+        .padding(.bottom, isShortScreen ? 4 : 16)
         .background(Color(UIColor.systemBackground))
     }
     

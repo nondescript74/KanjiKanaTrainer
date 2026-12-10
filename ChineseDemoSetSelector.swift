@@ -425,7 +425,7 @@ struct ChineseDemoSetSelector: View {
                 }
             }
         }
-        .navigationTitle("Chinese Character Demos")
+        .navigationTitle("Chinese Demos")
         .onAppear {
             finished = DemoCompletionStore.shared.finishedKeys
         }

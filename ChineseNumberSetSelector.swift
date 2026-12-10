@@ -467,7 +467,7 @@ struct ChineseNumberSetSelector: View {
                 }
             }
         }
-        .navigationTitle("Chinese Sequential Practice")
+        .navigationTitle("Chinese Sets")
         .onAppear {
             refreshSummaries()
         }

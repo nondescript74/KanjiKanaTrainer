@@ -2,12 +2,14 @@ import SwiftUI
 
 struct RootView: View {
     @State private var env = AppEnvironment.live()
-    @State private var selectedScript: KanaScript = .hiragana
+    /// Chinese is the family's main script (Raewen's class), so it comes first and is the default.
+    @State private var selectedScript: KanaScript = .chineseNumbers
     
+    /// Order here is the order of the segmented picker.
     enum KanaScript: String, CaseIterable {
+        case chineseNumbers = "Chinese"
         case hiragana = "Hiragana"
         case katakana = "Katakana"
-        case chineseNumbers = "Chinese"
     }
     
     var body: some View {
