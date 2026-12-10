@@ -43,7 +43,7 @@ final class DemoCompletionStore {
 
 /// Stars for a best score: 1 from 50%, 2 from 80% (the app's green), 3 from 92%
 /// (what a careful redraw of the model scores).
-enum StarRating {
+nonisolated enum StarRating {  // pure: safe from any actor (fixes the main-actor warning)
     static let maxStars = 3
 
     static func stars(forBest best: Double) -> Int {

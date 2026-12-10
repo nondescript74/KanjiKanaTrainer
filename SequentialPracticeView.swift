@@ -247,7 +247,7 @@ extension SequentialPracticeView {
             
             Spacer()
             
-            Button("Evaluate") {
+            Button {
                 viewModel.evaluate(drawing)
                 // Show navigation tip after first evaluation
                 if viewModel.currentIndex == 0 && !showNavigationTip {
@@ -257,6 +257,10 @@ extension SequentialPracticeView {
                         }
                     }
                 }
+            } label: {
+                Text("Evaluate")
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .buttonStyle(.borderedProminent)
             .practiceTooltip("Check how well you drew the character")
