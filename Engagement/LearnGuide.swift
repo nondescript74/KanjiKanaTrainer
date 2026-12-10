@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import Combine
 
 /// Plays a glyph's strokes one point at a time, at the same pace as the old demo screen
 /// (15 ms per point, 300 ms between strokes), then says the character.
