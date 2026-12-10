@@ -39,105 +39,48 @@ struct RootView: View {
                         }
                         .padding(.horizontal)
                         
-                        // Quick Actions - Large buttons in 2x2 grid
+                        // Learn: one place to watch a character, then draw it on the same square
+                        // (replaces the separate Demo / Practice cards and set lists, Lane 54).
                         VStack(alignment: .leading, spacing: 16) {
-                            Text("Quick Start")
+                            Text("Start")
                                 .font(.title3)
                                 .fontWeight(.semibold)
                                 .padding(.horizontal)
-                            
-                            LazyVGrid(columns: [
-                                GridItem(.flexible(), spacing: 16),
-                                GridItem(.flexible(), spacing: 16)
-                            ], spacing: 16) {
-                                // Demo Card
-                                NavigationLink {
-                                    LessonViewLoader(script: selectedScript, env: env)
-                                } label: {
-                                    QuickActionCard(
-                                        title: "Demo",
-                                        subtitle: "Watch & Learn",
-                                        icon: "play.circle.fill",
-                                        customImage: "machine_writing_Icon",
-                                        gradient: LinearGradient(
-                                            colors: [Color.blue, Color.blue.opacity(0.7)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
+
+                            NavigationLink {
+                                switch selectedScript {
+                                case .hiragana:
+                                    KanaSetSelector(env: env, script: .hiragana)
+                                case .katakana:
+                                    KanaSetSelector(env: env, script: .katakana)
+                                case .chineseNumbers:
+                                    ChineseNumberSetSelector(env: env)
                                 }
-                                .buttonStyle(CardButtonStyle())
-                                
-                                // Practice Card
-                                NavigationLink {
-                                    PracticeViewLoader(script: selectedScript, env: env)
-                                } label: {
-                                    QuickActionCard(
-                                        title: "Practice",
-                                        subtitle: "Draw & Master",
-                                        icon: "pencil.and.scribble",
-                                        customImage: "child_writing_icon",
-                                        gradient: LinearGradient(
-                                            colors: [Color.green, Color.green.opacity(0.7)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
+                            } label: {
+                                QuickActionCard(
+                                    title: "Learn",
+                                    subtitle: "Watch · Draw · Score",
+                                    icon: "pencil.and.scribble",
+                                    customImage: "child_writing_icon",
+                                    gradient: LinearGradient(
+                                        colors: [Color.blue, Color.green.opacity(0.8)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
                                     )
-                                }
-                                .buttonStyle(CardButtonStyle())
+                                )
                             }
+                            .buttonStyle(CardButtonStyle())
                             .padding(.horizontal)
                         }
-                        
-                        // Sequential Practice Section
-                        VStack(alignment: .leading, spacing: 16) {
-                            Text("Structured Learning")
-                                .font(.title3)
-                                .fontWeight(.semibold)
-                                .padding(.horizontal)
-                            
-                            VStack(spacing: 12) {
-                                // Sequential Demo Sets
-                                NavigationLink {
-                                    switch selectedScript {
-                                    case .hiragana:
-                                        DemoSetSelector(env: env, script: .hiragana)
-                                    case .katakana:
-                                        DemoSetSelector(env: env, script: .katakana)
-                                    case .chineseNumbers:
-                                        ChineseDemoSetSelector(env: env)
-                                    }
-                                } label: {
-                                    FeatureCard(
-                                        title: "Sequential Demo Sets",
-                                        subtitle: "Step-by-step demonstrations",
-                                        icon: "play.rectangle.on.rectangle.fill",
-                                        accentColor: .orange
-                                    )
-                                }
-                                .buttonStyle(CardButtonStyle())
-                                
-                                // Sequential Practice Sets
-                                NavigationLink {
-                                    switch selectedScript {
-                                    case .hiragana:
-                                        KanaSetSelector(env: env, script: .hiragana)
-                                    case .katakana:
-                                        KanaSetSelector(env: env, script: .katakana)
-                                    case .chineseNumbers:
-                                        ChineseNumberSetSelector(env: env)
-                                    }
-                                } label: {
-                                    FeatureCard(
-                                        title: "Sequential Practice Sets",
-                                        subtitle: "Organized practice sessions",
-                                        icon: "list.number",
-                                        accentColor: .purple
-                                    )
-                                }
-                                .buttonStyle(CardButtonStyle())
 
-                                if selectedScript == .chineseNumbers {
+                        if selectedScript == .chineseNumbers {
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text("Games")
+                                    .font(.title3)
+                                    .fontWeight(.semibold)
+                                    .padding(.horizontal)
+
+                                VStack(spacing: 12) {
                                     // Number game: hear or read a number, tap the match
                                     NavigationLink {
                                         NumberGameView()
@@ -164,8 +107,8 @@ struct RootView: View {
                                     }
                                     .buttonStyle(CardButtonStyle())
                                 }
+                                .padding(.horizontal)
                             }
-                            .padding(.horizontal)
                         }
 
                         Spacer(minLength: 20)
