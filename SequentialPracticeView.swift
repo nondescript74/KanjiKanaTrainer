@@ -213,7 +213,9 @@ extension SequentialPracticeView {
                 viewModel.clearScore()
                 watchCurrent()
             } label: {
-                Label(animator.isPlaying ? "Watching" : "Watch", systemImage: "play.fill")
+                Label("Watch", systemImage: "play.fill")
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .buttonStyle(.bordered)
             .disabled(animator.isPlaying)
@@ -223,6 +225,8 @@ extension SequentialPracticeView {
                 showOutline.toggle()
             } label: {
                 Label("Trace", systemImage: showOutline ? "eye.fill" : "eye.slash")
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .buttonStyle(.bordered)
             .tint(showOutline ? .orange : .gray)
@@ -230,11 +234,15 @@ extension SequentialPracticeView {
 
             Spacer(minLength: 0)
 
-            Button("Clear") {
+            Button {
                 drawing = PKDrawing()
                 viewModel.clearScore()
+            } label: {
+                Label("Clear", systemImage: "eraser")
+                    .labelStyle(.iconOnly)
             }
             .buttonStyle(.bordered)
+            .accessibilityLabel("Clear")
             .practiceTooltip("Clear your drawing and start over")
             
             Spacer()
