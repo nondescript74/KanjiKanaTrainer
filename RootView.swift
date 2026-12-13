@@ -33,7 +33,7 @@ struct RootView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    // Script: one small switch at the top (Chinese for Raewen, kana for Z).
+                    // Script: one small switch at the top.
                     Picker("Script", selection: $selectedScript) {
                         ForEach(KanaScript.allCases, id: \.self) { script in
                             Text(script.rawValue).tag(script)
