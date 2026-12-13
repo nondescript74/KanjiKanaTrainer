@@ -2,7 +2,7 @@
 
 // WARNING:
 // This is an app playground (.swiftpm) for the Swift Student Challenge.
-// Open it in Swift Playground 4.6+ or Xcode 26+.
+// Open it in Swift Playground 4.7+ or Xcode 27+.
 
 import PackageDescription
 import AppleProductTypes
