@@ -16,15 +16,7 @@ struct ContentView: View {
         }
     }
 
-    @State private var step: Step = ContentView.launchStep
-
-    /// Debug-only: KKT_STEP=<n> opens a given step (used for screenshots).
-    private static var launchStep: Step {
-        #if DEBUG
-        if let v = ProcessInfo.processInfo.environment["KKT_STEP"], let n = Int(v), let s = Step(rawValue: n) { return s }
-        #endif
-        return .intro
-    }
+    @State private var step: Step = .intro
     @State private var best: [String: Double] = [:]
     @State private var caught: [String] = []
 

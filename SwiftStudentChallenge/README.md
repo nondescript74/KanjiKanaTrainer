@@ -33,7 +33,7 @@ From [Eligibility and requirements](https://developer.apple.com/swift-student-ch
 
 - Due Sunday, February 28, 2027, 11:59 p.m. PST. One app per person.
 - An Xcode app or a Swift Playground app playground, in a ZIP up to 500 MB. Any Apple platform is allowed for 2027.
-- Built with and runs on Xcode 27 or Swift Playground 4.7 or later. `Package.swift` here still says 4.6 / Xcode 26.
+- Built with and runs on Xcode 27 or Swift Playground 4.7 or later. The note in `Package.swift` says the same; the playground still needs a test run in Swift Playground 4.7.
 - Experienced in three minutes, works offline, all content in English.
 - The entrant must be a student (or in a STEM organization's curriculum, or a recent graduate) and not
   employed full time as a developer. The app must be "created entirely by you as an individual".

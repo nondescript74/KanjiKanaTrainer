@@ -66,14 +66,6 @@ struct PracticeStep: View {
         }
         .onAppear {
             showGuide = showGuideByDefault
-            #if DEBUG
-            if ProcessInfo.processInfo.environment["KKT_MISTAKE"] != nil, let m = mistake {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                    drawing = PKDrawing.from(m.apply(to: glyph.strokes), in: canvasSize)
-                    check()
-                }
-            }
-            #endif
         }
         .animation(.spring(duration: 0.35), value: diagnosis?.score.total)
     }
