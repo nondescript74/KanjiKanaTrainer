@@ -17,13 +17,18 @@ final class StrokeAnimator: ObservableObject {
     @Published private(set) var drawnStrokes: [[CGPoint]] = []
     @Published private(set) var currentStroke: [CGPoint] = []
     @Published private(set) var isPlaying = false
+    /// True once the demo has finished (or the learner started drawing over it): the cue for
+    /// "Your turn" and the glowing start dot. False while a new character's demo is pending.
+    @Published private(set) var demoDone = false
 
     private var task: Task<Void, Never>?
 
     /// Starts (or restarts) the animation for `glyph`. A glyph with no stroke data is only spoken.
     func play(_ glyph: CharacterGlyph, speakWhenDone: Bool = true) {
         stop()
+        demoDone = false
         guard !glyph.strokes.isEmpty else {
+            demoDone = true
             if speakWhenDone { glyph.playPronunciation() }
             return
         }
@@ -46,17 +51,27 @@ final class StrokeAnimator: ObservableObject {
             }
             if Task.isCancelled { return }
             self?.isPlaying = false
+            self?.demoDone = true
             if speakWhenDone { glyph.playPronunciation() }
         }
     }
 
-    /// Stops the animation and clears what it drew.
+    /// Stops the animation and clears what it drew. Counts as the demo being over, so the
+    /// learner who starts drawing early still gets the start dots.
     func stop() {
         task?.cancel()
         task = nil
         isPlaying = false
         drawnStrokes = []
         currentStroke = []
+        demoDone = true
+    }
+
+    /// Clears everything before moving to another character, so no start dot shows for the new
+    /// character until its demo has played.
+    func reset() {
+        stop()
+        demoDone = false
     }
 }
 
@@ -70,23 +85,12 @@ struct GlyphStrokeCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            let all = glyph.strokes.flatMap { $0.points.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) } }
-            guard let minX = all.map(\.x).min(), let maxX = all.map(\.x).max(),
-                  let minY = all.map(\.y).min(), let maxY = all.map(\.y).max() else { return }
-            let padding = size.width * 0.1
-            let available = CGSize(width: size.width - padding * 2, height: size.height - padding * 2)
-            let width = maxX - minX, height = maxY - minY
-            let scaleX = width > 0 ? available.width / width : available.width
-            let scaleY = height > 0 ? available.height / height : available.height
-            let scale = min(scaleX, scaleY)
-            let offsetX = size.width / 2 - (minX + maxX) / 2 * scale
-            let offsetY = size.height / 2 - (minY + maxY) / 2 * scale
-
+            guard let fit = GlyphFit(glyph: glyph, size: size) else { return }
             for stroke in strokes where stroke.count > 1 {
                 var path = Path()
-                path.move(to: CGPoint(x: offsetX + stroke[0].x * scale, y: offsetY + stroke[0].y * scale))
+                path.move(to: fit.map(stroke[0]))
                 for point in stroke.dropFirst() {
-                    path.addLine(to: CGPoint(x: offsetX + point.x * scale, y: offsetY + point.y * scale))
+                    path.addLine(to: fit.map(point))
                 }
                 context.stroke(path, with: .color(color),
                                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
