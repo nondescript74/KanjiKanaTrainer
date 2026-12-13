@@ -139,6 +139,13 @@ struct SequentialPracticeView: View {
         .onDisappear { animator.stop() }
     }
 
+    /// Watch first, then draw: where the learner is for this character.
+    func phase(for glyph: CharacterGlyph) -> LearnPhase {
+        LearnPhase.current(strokeCount: glyph.strokes.count,
+                           demoDone: animator.demoDone,
+                           drawnCount: drawing.strokes.count)
+    }
+
     /// Plays the current character's strokes (the "watch" half of Learn).
     func watchCurrent() {
         guard let glyph = viewModel.currentGlyph else { return }
@@ -197,6 +204,10 @@ extension SequentialPracticeView {
                 }
                 GlyphStrokeCanvas(glyph: glyph, strokes: animator.drawnStrokes, color: .blue)
                 GlyphStrokeCanvas(glyph: glyph, strokes: [animator.currentStroke], color: .teal)
+                // After the demo: a soft glow along the next stroke and a glowing dot where it starts.
+                if case .yourTurn(let next) = phase(for: glyph) {
+                    StartGlow(glyph: glyph, strokeIndex: next, size: CGSize(width: size, height: size))
+                }
             }
             CanvasRepresentable(drawing: $drawing)
         }
@@ -204,6 +215,15 @@ extension SequentialPracticeView {
             .cornerRadius(12)
             .overlay(RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.secondary.opacity(0.3)))
+            .overlay(alignment: .top) {
+                if let glyph = viewModel.currentGlyph, phase(for: glyph) == .yourTurn(nextStroke: 0) {
+                    YourTurnBubble()
+                        .padding(.top, 8)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.3), value: animator.demoDone)
     }
 
     var drawControls: some View {
@@ -286,6 +306,7 @@ extension SequentialPracticeView {
             Button {
                 Task {
                     drawing = PKDrawing()
+                    animator.reset()
                     await viewModel.previousGlyph()
                     watchCurrent()
                     showNavigationTip = false
@@ -314,6 +335,7 @@ extension SequentialPracticeView {
                 Button {
                     Task {
                         drawing = PKDrawing()
+                        animator.reset()
                         await viewModel.nextGlyph()
                         watchCurrent()
                         showNavigationTip = false

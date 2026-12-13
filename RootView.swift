@@ -12,131 +12,109 @@ struct RootView: View {
         case katakana = "Katakana"
     }
     
+    /// Best score per character, read when the home screen appears (and on coming back), so the
+    /// Start card and the stars move on as sets are finished.
+    @State private var bests = BestScores([])
+
+    private var tracks: [LearningTrack] {
+        LearningPath.tracks(for: selectedScript, env: env)
+    }
+
+    private func isDone(_ step: LearningStep) -> Bool {
+        LearningPath.isDone(step, bests: bests)
+    }
+
+    /// Opens a set on the Learn screen: each character's demo plays first, then the child's turn.
+    private func learnScreen(_ step: LearningStep) -> some View {
+        SequentialPracticeView(viewModel: SequentialPracticeViewModel(glyphIDs: step.glyphIDs, env: env))
+    }
+
     var body: some View {
-        if #available(iOS 16.0, *) {
-            NavigationStack {
-                ScrollView {
-                    VStack(spacing: 32) {
-                        // Script selection card
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Choose Your Script")
-                                .font(.title3)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(.primary)
-                            
-                            Picker("Script", selection: $selectedScript) {
-                                ForEach(KanaScript.allCases, id: \.self) { script in
-                                    Text(script.rawValue).tag(script)
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                        }
-                        .padding()
-                        .background {
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(.systemBackground))
-                                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
-                        }
-                        .padding(.horizontal)
-                        
-                        // Learn: one place to watch a character, then draw it on the same square
-                        // (replaces the separate Demo / Practice cards and set lists, Lane 54).
-                        VStack(alignment: .leading, spacing: 16) {
-                            Text("Start")
-                                .font(.title3)
-                                .fontWeight(.semibold)
-                                .padding(.horizontal)
-
-                            NavigationLink {
-                                switch selectedScript {
-                                case .hiragana:
-                                    KanaSetSelector(env: env, script: .hiragana)
-                                case .katakana:
-                                    KanaSetSelector(env: env, script: .katakana)
-                                case .chineseNumbers:
-                                    ChineseNumberSetSelector(env: env)
-                                }
-                            } label: {
-                                QuickActionCard(
-                                    title: "Learn",
-                                    subtitle: "Watch · Draw · Score",
-                                    icon: "pencil.and.scribble",
-                                    customImage: "child_writing_icon",
-                                    gradient: LinearGradient(
-                                        colors: [Color.blue, Color.green.opacity(0.8)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                            }
-                            .buttonStyle(CardButtonStyle())
-                            .padding(.horizontal)
-                        }
-
-                        if selectedScript == .chineseNumbers {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Text("Games")
-                                    .font(.title3)
-                                    .fontWeight(.semibold)
-                                    .padding(.horizontal)
-
-                                VStack(spacing: 12) {
-                                    // Number game: hear or read a number, tap the match
-                                    NavigationLink {
-                                        NumberGameView()
-                                    } label: {
-                                        FeatureCard(
-                                            title: "Number Game",
-                                            subtitle: "Hear or read a number, tap the match",
-                                            icon: "gamecontroller.fill",
-                                            accentColor: .green
-                                        )
-                                    }
-                                    .buttonStyle(CardButtonStyle())
-
-                                    // Family tree: tap a relative, watch the name drawn
-                                    NavigationLink {
-                                        FamilyTreeView(env: env)
-                                    } label: {
-                                        FeatureCard(
-                                            title: "Family Tree",
-                                            subtitle: "Tap a relative to see and hear their name",
-                                            icon: "person.3.fill",
-                                            accentColor: .pink
-                                        )
-                                    }
-                                    .buttonStyle(CardButtonStyle())
-                                }
-                                .padding(.horizontal)
-                            }
-                        }
-
-                        Spacer(minLength: 20)
-                        
-                        // Version and build number
-                        if let versionBuild = versionAndBuildNumber() {
-                            Text(versionBuild)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 24) {
+                    // Script: one small switch at the top.
+                    Picker("Script", selection: $selectedScript) {
+                        ForEach(KanaScript.allCases, id: \.self) { script in
+                            Text(script.rawValue).tag(script)
                         }
                     }
-                    .padding(.vertical)
-                }
-                .background(Color(.systemGroupedBackground))
-                .navigationTitle("KanjiKana Trainer")
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+
+                    // One big card: the next set to learn.
+                    if let next = LearningPath.upNext(in: tracks, isDone: isDone) {
                         NavigationLink {
-                            SettingsView()
+                            learnScreen(next.step)
                         } label: {
-                            Image(systemName: "gear")
-                                .foregroundStyle(.blue)
+                            StartCard(stepTitle: next.step.title, symbol: next.track.symbol)
                         }
+                        .buttonStyle(CardButtonStyle())
+                        .padding(.horizontal)
+                    }
+
+                    // Four small cards: pick a topic; each carries on where it left off.
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+                              spacing: 12) {
+                        ForEach(tracks) { track in
+                            let step = LearningPath.nextStep(in: track, isDone: isDone)
+                            NavigationLink {
+                                learnScreen(step)
+                            } label: {
+                                TopicCard(track: track, stars: bests.summary(for: step.glyphIDs).stars)
+                            }
+                            .buttonStyle(CardButtonStyle())
+                        }
+                    }
+                    .padding(.horizontal)
+
+                    // The two Chinese games stay one tap away, kept small.
+                    if selectedScript == .chineseNumbers {
+                        HStack(spacing: 12) {
+                            NavigationLink {
+                                NumberGameView()
+                            } label: {
+                                Label("Number Game", systemImage: "gamecontroller.fill")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            NavigationLink {
+                                FamilyTreeView(env: env)
+                            } label: {
+                                Label("Family Tree", systemImage: "person.3.fill")
+                                    .frame(maxWidth: .infinity)
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .font(.subheadline)
+                        .padding(.horizontal)
+                    }
+
+                    Spacer(minLength: 12)
+
+                    // Version and build number
+                    if let versionBuild = versionAndBuildNumber() {
+                        Text(versionBuild)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("KanjiKana Trainer")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Image(systemName: "gear")
+                            .foregroundStyle(.blue)
                     }
                 }
             }
-        } else {
-            // Fallback on earlier versions
+            .onAppear {
+                bests = BestScores(progress: env.progress)
+            }
         }
     }
     
