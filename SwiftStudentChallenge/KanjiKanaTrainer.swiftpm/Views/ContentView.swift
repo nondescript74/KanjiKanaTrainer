@@ -121,7 +121,7 @@ struct IntroView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("Stroke by stroke").font(.largeTitle.bold())
-            Text("A seven-year-old in a Mandarin immersion class brings home a page of characters to practise. Her parents don't read Chinese. The page looks right — but is it?")
+            Text("My granddaughter is in a Mandarin immersion class. She brings home pages of characters to practise, and we are learning to read and write them together. Her page looks right — but is it?")
                 .font(.title3)
             Text("In class, the teacher checks how a character is written, not just how it looks: the number of strokes, their order, and their direction. At home, nobody can.")
                 .font(.title3)
